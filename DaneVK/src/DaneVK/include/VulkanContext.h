@@ -35,8 +35,6 @@ struct SwapchainSupportDetails {
     std::vector<VkSurfaceFormatKHR> formats; 
     std::vector<VkPresentModeKHR>   presentModes; 
 };
-
-std::vector<char> ReadFile(const std::string& filename);
  
 
 class VulkanContext 
@@ -88,6 +86,8 @@ private:
     void CreateVkImageViews();
     void CreateRenderPass();
     void CreateGraphicsPipeline();
+    static std::vector<char> ReadSpirvFile(const std::string& path);
+    VkShaderModule CreateShaderModule(const std::vector<char>& code);
     void CreateSyncObjects();
     void CreateFramebuffers();
     void CreateCommandPool();

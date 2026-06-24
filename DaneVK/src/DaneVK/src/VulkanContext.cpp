@@ -1,5 +1,91 @@
 #include "VulkanContext.h"
 
+void VulkanContext::Init(const NkSurfaceDesc& surf)
+{
+    CreateVkInstance();
+    CheckLayer();
+    CreateSurface(surf);
+    SelectGPU();
+    FindQueueFamilies();
+    CreateVkDevice();
+    CreateSwapchain();
+    CreateVkImageViews();
+    CreateRenderPass();
+    CreateGraphicsPipeline();
+    CreateSyncObjects();
+    CreateFramebuffers();
+    CreateCommandPool();
+    CreateCommandBuffers();
+}
+
+void VulkanContext::Shutdown()
+{
+    if (mDevice != VK_NULL_HANDLE)
+        vkDeviceWaitIdle(mDevice);
+
+    // Synchronisation
+    if (mInFlightFence != VK_NULL_HANDLE)
+        vkDestroyFence(mDevice, mInFlightFence, nullptr);
+
+    if (mImageAvailableSemaphore != VK_NULL_HANDLE)
+        vkDestroySemaphore(mDevice, mImageAvailableSemaphore, nullptr);
+
+    if (mRenderFinishedSemaphore != VK_NULL_HANDLE)
+        vkDestroySemaphore(mDevice, mRenderFinishedSemaphore, nullptr);
+
+    // Framebuffers
+    for (auto framebuffer : mFramebuffers)
+        vkDestroyFramebuffer(mDevice, framebuffer, nullptr);
+        
+    // Pipeline
+    if (mGraphicsPipeline != VK_NULL_HANDLE)
+    vkDestroyPipeline(mDevice, mGraphicsPipeline, nullptr);
+
+    if (mPipelineLayout != VK_NULL_HANDLE)
+    vkDestroyPipelineLayout(mDevice, mPipelineLayout, nullptr);
+
+    // RenderPass
+    if (mRenderPass != VK_NULL_HANDLE)
+        vkDestroyRenderPass(mDevice, mRenderPass, nullptr);
+
+    // Command Pool
+    if (mCommandPool != VK_NULL_HANDLE)
+        vkDestroyCommandPool(mDevice, mCommandPool, nullptr);
+
+    // Image Views
+    for (auto imageView : mSwapchainImageViews)
+        vkDestroyImageView(mDevice, imageView, nullptr);
+
+    // Swapchain
+    if (mSwapchain != VK_NULL_HANDLE)
+        vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
+
+    // Device
+    if (mDevice != VK_NULL_HANDLE)
+        vkDestroyDevice(mDevice, nullptr);
+
+    // Surface
+    if (mSurface != VK_NULL_HANDLE)
+        vkDestroySurfaceKHR(mInstance, mSurface, nullptr);
+
+    // Debug Messenger
+    if (mDebugMessenger != VK_NULL_HANDLE)
+    {
+        auto destroyDebug =(PFN_vkDestroyDebugUtilsMessengerEXT)
+            vkGetInstanceProcAddr(mInstance, "vkDestroyDebugUtilsMessengerEXT");
+
+        if (destroyDebug)
+        {
+            destroyDebug(mInstance, mDebugMessenger, nullptr);
+        }   
+    }
+
+    // Instance
+    if (mInstance != VK_NULL_HANDLE)
+    {
+        vkDestroyInstance(mInstance, nullptr);
+    }
+}
 
 void VulkanContext::CreateVkInstance() 
 {
@@ -242,90 +328,6 @@ void VulkanContext::CreateSurface(const NkSurfaceDesc& surf)
     }
 }
 
-
-
-//Fonctions de la classe VulkanContext
-
-void VulkanContext::Init(const NkSurfaceDesc& surf)
-{
-    CreateVkInstance();
-    CheckLayer();
-    CreateSurface(surf);
-    SelectGPU();
-    FindQueueFamilies();
-    CreateVkDevice();
-    CreateSwapchain();
-    CreateVkImageViews();
-    CreateRenderPass();
-    CreateGraphicsPipeline();
-    CreateSyncObjects();
-    CreateFramebuffers();
-    CreateCommandPool();
-    CreateCommandBuffers();
-}
-
-void VulkanContext::Shutdown()
-{
-    if (mDevice != VK_NULL_HANDLE)
-        vkDeviceWaitIdle(mDevice);
-
-    // Synchronisation
-    if (mInFlightFence != VK_NULL_HANDLE)
-        vkDestroyFence(mDevice, mInFlightFence, nullptr);
-
-    if (mImageAvailableSemaphore != VK_NULL_HANDLE)
-        vkDestroySemaphore(mDevice, mImageAvailableSemaphore, nullptr);
-
-    if (mRenderFinishedSemaphore != VK_NULL_HANDLE)
-        vkDestroySemaphore(mDevice, mRenderFinishedSemaphore, nullptr);
-
-    // Framebuffers
-    for (auto framebuffer : mFramebuffers)
-        vkDestroyFramebuffer(mDevice, framebuffer, nullptr);
-
-    // RenderPass
-    if (mRenderPass != VK_NULL_HANDLE)
-        vkDestroyRenderPass(mDevice, mRenderPass, nullptr);
-
-    // Command Pool
-    if (mCommandPool != VK_NULL_HANDLE)
-        vkDestroyCommandPool(mDevice, mCommandPool, nullptr);
-
-    // Image Views
-    for (auto imageView : mSwapchainImageViews)
-        vkDestroyImageView(mDevice, imageView, nullptr);
-
-    // Swapchain
-    if (mSwapchain != VK_NULL_HANDLE)
-        vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
-
-    // Device
-    if (mDevice != VK_NULL_HANDLE)
-        vkDestroyDevice(mDevice, nullptr);
-
-    // Surface
-    if (mSurface != VK_NULL_HANDLE)
-        vkDestroySurfaceKHR(mInstance, mSurface, nullptr);
-
-    // Debug Messenger
-    if (mDebugMessenger != VK_NULL_HANDLE)
-    {
-        auto destroyDebug =(PFN_vkDestroyDebugUtilsMessengerEXT)
-            vkGetInstanceProcAddr(mInstance, "vkDestroyDebugUtilsMessengerEXT");
-
-        if (destroyDebug)
-        {
-            destroyDebug(mInstance, mDebugMessenger, nullptr);
-        }   
-    }
-
-    // Instance
-    if (mInstance != VK_NULL_HANDLE)
-    {
-        vkDestroyInstance(mInstance, nullptr);
-    }
-}
-
  
 void VulkanContext::QuerySwapchainSupport() {  
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mSelectedDevice, mSurface, &mDetails.capabilities); 
@@ -415,7 +417,7 @@ void VulkanContext::CreateSwapchain()
     swapInfo.oldSwapchain   = VK_NULL_HANDLE; 
     
     if (vkCreateSwapchainKHR(mDevice, &swapInfo, nullptr, &mSwapchain) != VK_SUCCESS) 
-        throw std::runtime_error("Échec création swapchain");
+        logger.Error("Échec création swapchain");
 
     vkGetSwapchainImagesKHR(mDevice, mSwapchain, &imageCount, nullptr);
     mSwapchainImages.resize(imageCount);
@@ -547,7 +549,7 @@ void VulkanContext::CreateRenderPass()
     
     if (vkCreateRenderPass(mDevice, &renderPassInfo, nullptr, &mRenderPass) != 
     VK_SUCCESS) 
-        throw std::runtime_error("Échec création render pass"); 
+        logger.Error("Échec création render pass"); 
 }
 
 void VulkanContext::CreateFramebuffers()
@@ -606,31 +608,50 @@ void VulkanContext::RecordCommandBuffer(uint32 imageIndex)
 {
     VkCommandBufferBeginInfo beginInfo{};
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    beginInfo.flags = 0; // Optional
-    beginInfo.pInheritanceInfo = nullptr; // Optional
-
     vkBeginCommandBuffer(mCommandBuffers[mCurrentFrame], &beginInfo);
 
     VkRenderPassBeginInfo renderPassInfo{};
-    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    renderPassInfo.renderPass = mRenderPass;
-    renderPassInfo.framebuffer = mFramebuffers[imageIndex];
+    renderPassInfo.sType             = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+    renderPassInfo.renderPass        = mRenderPass;
+    renderPassInfo.framebuffer       = mFramebuffers[imageIndex];
     renderPassInfo.renderArea.offset = { 0, 0 };
-    renderPassInfo.renderArea.extent =  mSwapchainExtent;
+    renderPassInfo.renderArea.extent = mSwapchainExtent;  // ✅ corrigé
 
-    VkClearValue clearColor = { {{0.3f, 0.5f, 0.4f, 1.0f}} };
+    VkClearValue clearColor = { {{0.05f, 0.05f, 0.05f, 1.0f}} };  // fond sombre
     renderPassInfo.clearValueCount = 1;
-    renderPassInfo.pClearValues = &clearColor;
+    renderPassInfo.pClearValues    = &clearColor;
 
     vkCmdBeginRenderPass(mCommandBuffers[mCurrentFrame], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
-    // Ici on pourrait ajouter des commandes de dessin (vkCmdDraw, etc.)
+    // ── Binder le pipeline ───────────────────────────────────────────────────
+    vkCmdBindPipeline(
+        mCommandBuffers[mCurrentFrame],
+        VK_PIPELINE_BIND_POINT_GRAPHICS,
+        mGraphicsPipeline   // ✅ NOUVEAU
+    );
+
+    // ── Viewport et scissor dynamiques ───────────────────────────────────────
+    VkViewport viewport{};
+    viewport.x        = 0.0f;
+    viewport.y        = 0.0f;
+    viewport.width    = (float)mSwapchainExtent.width;
+    viewport.height   = (float)mSwapchainExtent.height;
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+    vkCmdSetViewport(mCommandBuffers[mCurrentFrame], 0, 1, &viewport);  // ✅ NOUVEAU
+
+    VkRect2D scissor{};
+    scissor.offset = { 0, 0 };
+    scissor.extent = mSwapchainExtent;
+    vkCmdSetScissor(mCommandBuffers[mCurrentFrame], 0, 1, &scissor);    // ✅ NOUVEAU
+
+    // ── Dessiner le triangle (3 vertices, pas de VBO) ────────────────────────
+    vkCmdDraw(mCommandBuffers[mCurrentFrame], 3, 1, 0, 0);              // ✅ NOUVEAU
 
     vkCmdEndRenderPass(mCommandBuffers[mCurrentFrame]);
 
-    if (vkEndCommandBuffer(mCommandBuffers[mCurrentFrame]) != VK_SUCCESS) {
+    if (vkEndCommandBuffer(mCommandBuffers[mCurrentFrame]) != VK_SUCCESS)
         logger.Error("Impossible d'enregistrer le command buffer");
-    }
 }
 
 void VulkanContext::DrawFrame()
@@ -663,7 +684,7 @@ void VulkanContext::DrawFrame()
 
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
     {
-        throw std::runtime_error("Erreur acquisition image swapchain");
+        logger.Error("Erreur acquisition image swapchain");
     }
 
     // 3. Reset fence
@@ -716,7 +737,7 @@ void VulkanContext::DrawFrame()
             mInFlightFences[mCurrentFrame]
         ) != VK_SUCCESS)
     {
-        throw std::runtime_error("Erreur vkQueueSubmit");
+        logger.Error("Erreur vkQueueSubmit");
     }
 
     // 6. Présenter à l'écran
@@ -745,7 +766,7 @@ void VulkanContext::DrawFrame()
     }
     else if (result != VK_SUCCESS)
     {
-        throw std::runtime_error("Erreur présentation swapchain");
+        logger.Error("Erreur présentation swapchain");
     }
 
     // 7. Frame suivante
@@ -791,8 +812,149 @@ std::vector<char> ReadFile(const std::string& filename)
     return buffer;
 }
 
+std::vector<char> VulkanContext::ReadSpirvFile(const std::string& path)
+{
+    // ate = ouvrir en fin de fichier pour connaître la taille immédiatement
+    std::ifstream file(path, std::ios::ate | std::ios::binary);
+    if (!file.is_open())
+        throw std::runtime_error("Impossible d'ouvrir le shader : " + path);
+
+    size_t fileSize = (size_t)file.tellg();
+    std::vector<char> buffer(fileSize);
+    file.seekg(0);
+    file.read(buffer.data(), fileSize);
+    return buffer;
+}
+
+
+VkShaderModule VulkanContext::CreateShaderModule(const std::vector<char>& code)
+{
+    VkShaderModuleCreateInfo createInfo{};
+    createInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    createInfo.codeSize = code.size();
+    // Le SPIR-V est du uint32, on reinterprète les bytes lus
+    createInfo.pCode    = reinterpret_cast<const uint32_t*>(code.data());
+
+    VkShaderModule shaderModule;
+    if (vkCreateShaderModule(mDevice, &createInfo, nullptr, &shaderModule) != VK_SUCCESS)
+        throw std::runtime_error("Échec création shader module");
+
+    return shaderModule;
+}
 void VulkanContext::CreateGraphicsPipeline()
 {
-  
-    
+    // ── 1. Charger les SPIR-V ────────────────────────────────────────────────
+    auto vertCode = ReadSpirvFile("Danevk/src/Danevk/Shaders/Triangle.vert.spv");
+    auto fragCode = ReadSpirvFile("Danevk/src/Danevk/Shaders/Triangle.frag.spv");
+
+    VkShaderModule vertModule = CreateShaderModule(vertCode);
+    VkShaderModule fragModule = CreateShaderModule(fragCode);
+
+    // ── 2. Shader stages ─────────────────────────────────────────────────────
+    VkPipelineShaderStageCreateInfo vertStage{};
+    vertStage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    vertStage.stage  = VK_SHADER_STAGE_VERTEX_BIT;
+    vertStage.module = vertModule;
+    vertStage.pName  = "main";   // nom de la fonction d'entrée dans le shader
+
+    VkPipelineShaderStageCreateInfo fragStage{};
+    fragStage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    fragStage.stage  = VK_SHADER_STAGE_FRAGMENT_BIT;
+    fragStage.module = fragModule;
+    fragStage.pName  = "main";
+
+    VkPipelineShaderStageCreateInfo shaderStages[] = { vertStage, fragStage };
+
+    // ── 3. Vertex input ──────────────────────────────────────────────────────
+    // Pas de VBO : les positions sont hardcodées dans le vertex shader
+    VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
+    vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    vertexInputInfo.vertexBindingDescriptionCount   = 0;
+    vertexInputInfo.vertexAttributeDescriptionCount = 0;
+
+    // ── 4. Input assembly ────────────────────────────────────────────────────
+    VkPipelineInputAssemblyStateCreateInfo inputAssembly{};
+    inputAssembly.sType    = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+    inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    inputAssembly.primitiveRestartEnable = VK_FALSE;
+
+    // ── 5. Viewport & scissor (dynamiques — plus flexible) ───────────────────
+    // En dynamique on n'a pas à recréer le pipeline lors du resize
+    std::vector<VkDynamicState> dynamicStates = {
+        VK_DYNAMIC_STATE_VIEWPORT,
+        VK_DYNAMIC_STATE_SCISSOR
+    };
+    VkPipelineDynamicStateCreateInfo dynamicState{};
+    dynamicState.sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    dynamicState.dynamicStateCount = (uint32)dynamicStates.size();
+    dynamicState.pDynamicStates    = dynamicStates.data();
+
+    // On déclare 1 viewport et 1 scissor (les valeurs réelles sont set au draw)
+    VkPipelineViewportStateCreateInfo viewportState{};
+    viewportState.sType         = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+    viewportState.viewportCount = 1;
+    viewportState.scissorCount  = 1;
+
+    // ── 6. Rasterizer ────────────────────────────────────────────────────────
+    VkPipelineRasterizationStateCreateInfo rasterizer{};
+    rasterizer.sType                   = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+    rasterizer.depthClampEnable        = VK_FALSE;
+    rasterizer.rasterizerDiscardEnable = VK_FALSE;
+    rasterizer.polygonMode             = VK_POLYGON_MODE_FILL;
+    rasterizer.lineWidth               = 1.0f;
+    rasterizer.cullMode                = VK_CULL_MODE_BACK_BIT;
+    rasterizer.frontFace               = VK_FRONT_FACE_CLOCKWISE;
+    rasterizer.depthBiasEnable         = VK_FALSE;
+
+    // ── 7. Multisampling (désactivé) ─────────────────────────────────────────
+    VkPipelineMultisampleStateCreateInfo multisampling{};
+    multisampling.sType                = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+    multisampling.sampleShadingEnable  = VK_FALSE;
+    multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+
+    // ── 8. Color blending (opaque, pas de transparence) ──────────────────────
+    VkPipelineColorBlendAttachmentState colorBlendAttachment{};
+    colorBlendAttachment.colorWriteMask =
+        VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+        VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    colorBlendAttachment.blendEnable = VK_FALSE;
+
+    VkPipelineColorBlendStateCreateInfo colorBlending{};
+    colorBlending.sType             = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+    colorBlending.logicOpEnable     = VK_FALSE;
+    colorBlending.attachmentCount   = 1;
+    colorBlending.pAttachments      = &colorBlendAttachment;
+
+    // ── 9. Pipeline layout (pas de uniforms pour l'instant) ──────────────────
+    VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
+    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+
+    if (vkCreatePipelineLayout(mDevice, &pipelineLayoutInfo, nullptr, &mPipelineLayout) != VK_SUCCESS)
+        logger.Error("Échec création pipeline layout");
+
+    // ── 10. Création du pipeline ─────────────────────────────────────────────
+    VkGraphicsPipelineCreateInfo pipelineInfo{};
+    pipelineInfo.sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+    pipelineInfo.stageCount          = 2;
+    pipelineInfo.pStages             = shaderStages;
+    pipelineInfo.pVertexInputState   = &vertexInputInfo;
+    pipelineInfo.pInputAssemblyState = &inputAssembly;
+    pipelineInfo.pViewportState      = &viewportState;
+    pipelineInfo.pRasterizationState = &rasterizer;
+    pipelineInfo.pMultisampleState   = &multisampling;
+    pipelineInfo.pDepthStencilState  = nullptr;  // pas de depth buffer
+    pipelineInfo.pColorBlendState    = &colorBlending;
+    pipelineInfo.pDynamicState       = &dynamicState;
+    pipelineInfo.layout              = mPipelineLayout;
+    pipelineInfo.renderPass          = mRenderPass;
+    pipelineInfo.subpass             = 0;
+
+    if (vkCreateGraphicsPipelines(
+            mDevice, VK_NULL_HANDLE, 1,
+            &pipelineInfo, nullptr, &mGraphicsPipeline) != VK_SUCCESS)
+        logger.Error("Échec création graphics pipeline");
+
+    // ── 11. Détruire les modules (plus nécessaires après la création) ─────────
+    vkDestroyShaderModule(mDevice, fragModule, nullptr);
+    vkDestroyShaderModule(mDevice, vertModule, nullptr);
 }

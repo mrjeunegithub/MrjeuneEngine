@@ -47,3 +47,14 @@
 [2026-06-23 15:02:37.169] [INF] [default] [VulkanContext.cpp:45 in CreateVkInstance] -> [NkVulkan] Validation layers enabled
 [2026-06-23 15:02:37.868] [INF] [default] [VulkanContext.cpp:61 in CreateVkInstance] -> [NkVulkan] VkInstance created successfully!
 [2026-06-23 15:49:27.132] [INF] [default] [main.cpp:70 in nkmain] -> [DaneVK] VulkanContext destroyed
+[2026-06-24 21:33:36.984] [INF] [default] [VulkanContext.cpp:131 in CreateVkInstance] -> [NkVulkan] Validation layers enabled
+[2026-06-24 21:33:38.418] [INF] [default] [VulkanContext.cpp:147 in CreateVkInstance] -> [NkVulkan] VkInstance created successfully!
+[2026-06-24 21:36:50.402] [INF] [default] [VulkanContext.cpp:131 in CreateVkInstance] -> [NkVulkan] Validation layers enabled
+[2026-06-24 21:36:51.784] [INF] [default] [VulkanContext.cpp:147 in CreateVkInstance] -> [NkVulkan] VkInstance created successfully!
+[2026-06-24 21:43:07.106] [INF] [default] [VulkanContext.cpp:131 in CreateVkInstance] -> [NkVulkan] Validation layers enabled
+[2026-06-24 21:43:08.442] [INF] [default] [VulkanContext.cpp:147 in CreateVkInstance] -> [NkVulkan] VkInstance created successfully!
+[2026-06-24 21:45:18.339] [INF] [default] [VulkanContext.cpp:131 in CreateVkInstance] -> [NkVulkan] Validation layers enabled
+[2026-06-24 21:45:19.701] [INF] [default] [VulkanContext.cpp:147 in CreateVkInstance] -> [NkVulkan] VkInstance created successfully!
+[2026-06-24 21:46:35.918] [INF] [default] [VulkanContext.cpp:131 in CreateVkInstance] -> [NkVulkan] Validation layers enabled
+[2026-06-24 21:46:36.613] [INF] [default] [VulkanContext.cpp:147 in CreateVkInstance] -> [NkVulkan] VkInstance created successfully!
+[2026-06-24 21:47:48.584] [INF] [default] [main.cpp:70 in nkmain] -> [DaneVK] VulkanContext destroyed
