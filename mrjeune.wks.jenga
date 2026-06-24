@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import os
+import shutil
+from Jenga import *
+from Jenga.GlobalToolchains import RegisterJengaGlobalToolchains
+
+with workspace("MrjeuneEngine", location="."):
+    RegisterJengaGlobalToolchains()
+
+    # Nom du toolchain Windows clang-mingw
+    TC_WINDOWS = "nk-windows-clang-mingw"
+
+    # Enregistrement du toolchain Windows avec resolution explicite du compilateur
+    _clang = shutil.which("clang")
+    _clangxx = shutil.which("clang++")
+    _llvm_ar = shutil.which("llvm-ar") or shutil.which("ar")
+    if not _clang and os.path.exists(r"C:\msys64\ucrt64\bin\clang.exe"):
+        _clang = r"C:\msys64\ucrt64\bin\clang.exe"
+    if not _clangxx and os.path.exists(r"C:\msys64\ucrt64\bin\clang++.exe"):
+        _clangxx = r"C:\msys64\ucrt64\bin\clang++.exe"
+    if not _llvm_ar and os.path.exists(r"C:\msys64\ucrt64\bin\llvm-ar.exe"):
+        _llvm_ar = r"C:\msys64\ucrt64\bin\llvm-ar.exe"
+    if not _llvm_ar and os.path.exists(r"C:\msys64\ucrt64\bin\ar.exe"):
+        _llvm_ar = r"C:\msys64\ucrt64\bin\ar.exe"
+
+    with toolchain(TC_WINDOWS, "clang"):
+        settarget("Windows", "x86_64", "mingw")
+        targettriple(r"x86_64-w64-windows-gnu")
+        ccompiler(_clang or "clang")
+        cppcompiler(_clangxx or "clang++")
+        linker(_clangxx or "clang++")
+        if _llvm_ar:
+            archiver(_llvm_ar)
+        cflags([
+            "--target=x86_64-w64-windows-gnu",
+            "-DWINVER=0x0601",
+            "-D_WIN32_WINNT=0x0601",
+        ])
+        cxxflags([
+            "--target=x86_64-w64-windows-gnu",
+            "-DWINVER=0x0601",
+            "-D_WIN32_WINNT=0x0601",
+        ])
+        ldflags(["--target=x86_64-w64-windows-gnu"])
+
+    configurations(["Debug", "Release"])
+
+    # ===== Plateformes et architectures cibles ==================================
+    targetoses([
+        TargetOS.WINDOWS
+    ])
+
+    targetarchs([
+        TargetArch.X86_64,   # Desktop (Windows)
+    ])
+
+    startproject("DaneVK")
+
+    # =========================================================================
+    # Inclusion de chaque projet depuis son propre fichier .jenga
+    # L'ordre respecte la chaine de dependances.
+    # =========================================================================
+
+    with include("Apps/apps.prj.jenga"):
+        pass
+    with include("DaneVK/daneVK.prj.jenga"):
+        pass
